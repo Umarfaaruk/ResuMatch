@@ -18,7 +18,7 @@ export default async function ApplicationsPage() {
           Applications
         </h1>
         <p className="mt-1 text-muted-foreground">
-          Track every role from saved to offer. Use the dropdown to move a card
+          Track every role from saved to interview. Use the dropdown to move a card
           between columns.
         </p>
       </header>

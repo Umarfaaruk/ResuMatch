@@ -1,10 +1,9 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-
+  // These rely on Node built-ins / large assets and must not be bundled
+  // by Next's server compiler — keep them external so they load at runtime.
+  serverExternalPackages: ["pdf-parse", "pdfjs-dist", "mammoth"],
   experimental: {
-    // These rely on Node built-ins / large assets and must not be bundled
-    // by Next's server compiler — keep them external so they load at runtime.
-    serverComponentsExternalPackages: ["pdf-parse", "pdfjs-dist", "mammoth"],
     // Reuse client-side page cache briefly so back/forward navigation is
     // instant. Mutations still bust it via revalidatePath/router.refresh.
     staleTimes: {

@@ -6,6 +6,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { formatSkill } from "@/lib/resume-format";
 import type { SkillGap } from "@/lib/types";
 
 interface SkillGapCardProps {
@@ -42,8 +43,8 @@ export function SkillGapCard({ gaps }: SkillGapCardProps) {
                   className="group flex items-center justify-between gap-3 rounded-lg border p-3 transition-colors hover:border-warm/50 hover:bg-warm/5"
                 >
                   <div className="min-w-0">
-                    <p className="font-medium capitalize text-foreground">
-                      {gap.skill}
+                    <p className="font-medium text-foreground">
+                      {formatSkill(gap.skill)}
                     </p>
                     <p className="truncate text-sm text-muted-foreground">
                       {gap.resourceName}

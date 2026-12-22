@@ -179,7 +179,7 @@ const FALLBACK: Resource = {
 function normKey(skill: string): string {
   return skill
     .toLowerCase()
-    .replace(/[._/]+/g, " ")
+    .replace(/[._/-]+/g, " ")
     .replace(/[^a-z0-9+# ]+/g, "")
     .replace(/\s+/g, " ")
     .trim();
@@ -190,7 +190,7 @@ export function resourceForSkill(skill: string): Resource {
 }
 
 /**
- * Aggregate the top 3 missing skills across the user's top 10 matches,
+ * Aggregate the `topN` most common missing skills across the user's top 10 matches,
  * each mapped to a free learning resource.
  */
 export function getSkillGaps(matches: MatchedJob[], topN = 3): SkillGap[] {

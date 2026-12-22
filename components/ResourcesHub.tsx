@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { formatSkill } from "@/lib/resume-format";
 import type { SkillGap } from "@/lib/types";
 
 type Tab = "learn" | "market" | "guides";
@@ -179,11 +180,11 @@ export function ResourcesHub({ skillGaps, hasResume }: ResourcesHubProps) {
                     <div className="min-w-0 flex-1">
                       <p
                         className={cn(
-                          "font-medium capitalize text-foreground",
+                          "font-medium text-foreground",
                           done[g.skill] && "line-through opacity-60"
                         )}
                       >
-                        {g.skill}
+                        {formatSkill(g.skill)}
                       </p>
                       <p className="truncate text-xs text-muted-foreground">
                         {g.resourceName}

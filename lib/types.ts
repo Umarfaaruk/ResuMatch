@@ -1,6 +1,9 @@
 // Shared domain types for Jobly.
 // These mirror the Supabase schema in supabase/migrations.
 
+/** original_file_path of resumes made in the builder (no uploaded file). */
+export const BUILDER_FILE_PATH = "builder";
+
 export type ExperienceLevel = "fresher" | "junior" | "mid";
 
 export type ApplicationStatus = "saved" | "applied" | "interview" | "rejected";

@@ -93,7 +93,7 @@ export async function extractResumeText(
 
   if (lower.endsWith(".pdf")) {
     text = await extractPdf(buffer);
-  } else if (lower.endsWith(".docx") || lower.endsWith(".doc")) {
+  } else if (lower.endsWith(".docx")) {
     text = await extractDocx(buffer);
   } else {
     // Fallback: try PDF first, then DOCX.

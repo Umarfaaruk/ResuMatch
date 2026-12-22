@@ -17,7 +17,7 @@ import type {
 export async function getActiveResume(): Promise<Resume | null> {
   const user = await getUser();
   if (!user) return null;
-  const supabase = createClient();
+  const supabase = await createClient();
 
   const { data } = await supabase
     .from("resumes")
@@ -60,7 +60,7 @@ export async function getActiveResume(): Promise<Resume | null> {
 }
 
 export async function getAllJobs(): Promise<Job[]> {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data } = await supabase
     .from("jobs")
     .select("*")
@@ -71,7 +71,7 @@ export async function getAllJobs(): Promise<Job[]> {
 export async function getUserApplications(): Promise<Application[]> {
   const user = await getUser();
   if (!user) return [];
-  const supabase = createClient();
+  const supabase = await createClient();
 
   const { data } = await supabase
     .from("applications")

@@ -16,7 +16,7 @@ export default async function AppLayout({
     redirect("/login");
   }
 
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: profile } = await supabase
     .from("profiles")
     .select("full_name")

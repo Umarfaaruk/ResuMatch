@@ -30,7 +30,7 @@ export async function raiseIssue(
   const user = await getUser();
   if (!user) return { ok: false, error: "Please log in again." };
 
-  const supabase = createClient();
+  const supabase = await createClient();
   const { error } = await supabase.from("issues").insert({
     user_id: user.id,
     subject: cleanSubject,
@@ -48,7 +48,7 @@ export async function myIssues(): Promise<Result<Issue[]>> {
   const user = await getUser();
   if (!user) return { ok: false, error: "Please log in again." };
 
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data, error } = await supabase
     .from("issues")
     .select("id, subject, message, status, admin_reply, created_at")

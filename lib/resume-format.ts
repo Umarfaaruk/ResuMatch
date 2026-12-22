@@ -15,7 +15,7 @@ function contactLine(p: ParsedResume): string {
 }
 
 function titleCase(s: string): string {
-  return s.replace(/\b\w/g, (c) => c.toUpperCase());
+  return s.replace(/(^|[\s/(-])[a-z]/g, (c) => c.toUpperCase());
 }
 
 // Tech terms that must keep their canonical casing in a professional resume.
@@ -58,12 +58,12 @@ const SKILL_CATEGORIES: { label: string; match: RegExp }[] = [
   {
     label: "AI & Machine Learning",
     match:
-      /(machine learning|deep learning|supervised|unsupervised|regression|decision tree|random forest|knn|k-nn|svm|naive bayes|cluster|neural|cnn|rnn|lstm|gan|transfer learning|federated|pytorch|tensorflow|keras|scikit|sklearn|xgboost|computer vision|object detection|image classification|yolo|opencv|evaluation metric|^map$|f1|precision|recall|statistics)/,
+      /(machine learning|deep learning|supervised|unsupervised|regression|decision tree|random forest|knn|k-nn|svm|naive bayes|cluster|neural|cnn|rnn|lstm|\bgans?\b|transfer learning|federated|pytorch|tensorflow|keras|scikit|sklearn|xgboost|computer vision|object detection|image classification|yolo|opencv|evaluation metric|^map$|f1|precision|recall|statistics)/,
   },
   {
     label: "NLP & Generative AI",
     match:
-      /(nlp|llm|language model|prompt|langchain|lang chain|tf-idf|tfidf|embedding|tokeniz|text preprocessing|dify|rag|generative|hugging face|openai|vector database|chatbot)/,
+      /(nlp|llm|language model|prompt|langchain|lang chain|tf-idf|tfidf|embedding|tokeniz|text preprocessing|dify|\brag\b|generative|hugging face|openai|vector database|chatbot)/,
   },
   {
     label: "Frameworks & Libraries",
@@ -78,7 +78,7 @@ const SKILL_CATEGORIES: { label: string; match: RegExp }[] = [
   {
     label: "Tools & Practices",
     match:
-      /(git|jira|excel|power bi|tableau|linux|vs code|agile|scrum|ci\/cd|test|jest|rest|api|graphql|blockchain|edge computing|data structures|data visualization)/,
+      /(\bgit|jira|excel|power bi|tableau|linux|vs code|agile|scrum|ci\/cd|test|jest|\brest\b|\bapis?\b|graphql|blockchain|edge computing|data structures|data visualization)/,
   },
 ];
 
@@ -132,15 +132,15 @@ function header(p: ParsedResume, lines: string[]) {
 }
 
 function fallbackSummary(p: ParsedResume): string {
-  const role = (p.role_title || "professional").toLowerCase();
+  const role = p.role_title || "professional";
   const top = p.skills.slice(0, 5).map(formatSkill).join(", ");
   const lvl =
     p.experience_level === "fresher"
-      ? "an enthusiastic entry-level"
+      ? "Enthusiastic entry-level"
       : p.experience_level === "junior"
-        ? "a junior"
-        : "an experienced";
-  return `${titleCase(lvl)} ${role}${
+        ? "Junior"
+        : "Experienced";
+  return `${lvl} ${role}${
     top ? ` skilled in ${top}` : ""
   }. Quick learner focused on building reliable software and delivering measurable results.`;
 }

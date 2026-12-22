@@ -19,6 +19,7 @@ import { JobAiActions } from "@/components/JobAiActions";
 import { useToast } from "@/components/ui/toast";
 import { upsertApplication, unsaveJob } from "@/app/actions/applications";
 import { categorize } from "@/lib/matching";
+import { formatSkill } from "@/lib/resume-format";
 import type { BrowsableJob, ApplicationStatus } from "@/lib/types";
 
 interface JobCardProps {
@@ -90,6 +91,9 @@ export function JobCard({ job, status: initialStatus }: JobCardProps) {
     if (job.source_url) {
       window.open(job.source_url, "_blank", "noopener,noreferrer");
     }
+    // Already in the pipeline: just reopen the posting. Marking it "applied"
+    // again would pull an interview or rejected card back a stage.
+    if (status !== null && status !== "saved") return;
     startTransition(async () => {
       const res = await upsertApplication(job.id, "applied");
       if (res.ok) {
@@ -157,7 +161,7 @@ export function JobCard({ job, status: initialStatus }: JobCardProps) {
           <div className="flex flex-wrap gap-1.5">
             {matchedSkills.slice(0, 6).map((s) => (
               <Badge key={s} variant="success">
-                {s}
+                {formatSkill(s)}
               </Badge>
             ))}
           </div>
@@ -172,7 +176,7 @@ export function JobCard({ job, status: initialStatus }: JobCardProps) {
           <div className="flex flex-wrap gap-1.5">
             {missingSkills.slice(0, 5).map((s) => (
               <Badge key={s} variant="outline">
-                {s}
+                {formatSkill(s)}
               </Badge>
             ))}
           </div>

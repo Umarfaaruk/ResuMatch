@@ -20,6 +20,7 @@ import { ResumeUploader } from "@/components/ResumeUploader";
 import { JobCard } from "@/components/JobCard";
 import { SkillGapCard } from "@/components/SkillGapCard";
 import { getDashboardData } from "@/lib/queries";
+import { formatSkill } from "@/lib/resume-format";
 import type { ParsedResume } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -92,8 +93,8 @@ export default async function DashboardPage() {
                     </p>
                     <div className="flex flex-wrap gap-1.5">
                       {parsed.skills.slice(0, 12).map((s) => (
-                        <Badge key={s} variant="secondary" className="capitalize">
-                          {s}
+                        <Badge key={s} variant="secondary">
+                          {formatSkill(s)}
                         </Badge>
                       ))}
                       {parsed.skills.length > 12 && (

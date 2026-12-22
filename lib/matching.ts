@@ -83,12 +83,12 @@ export const JOB_CATEGORIES = [
 export type JobCategory = (typeof JOB_CATEGORIES)[number];
 
 const CATEGORY_RULES: { cat: JobCategory; re: RegExp }[] = [
-  { cat: "Full Stack", re: /full[\s-]?stack|mern|mean\b/i },
+  { cat: "Full Stack", re: /full[\s-]?stack|\bmern\b|\bmean\b/i },
   { cat: "AI / ML", re: /\b(ml|ai|machine learning|deep learning|data scien|nlp|llm|computer vision)\b|pytorch|tensorflow/i },
   { cat: "Data", re: /\b(data engineer|data analyst|analytics|etl|bigquery|warehouse|business intelligence|bi\b)|sql|tableau|power bi|spark|airflow/i },
+  { cat: "Mobile", re: /\b(android|ios|mobile|react native|flutter|kotlin|swift)\b/i },
   { cat: "Frontend", re: /front[\s-]?end|\bui\b|react|angular|vue|next\.?js|css|tailwind/i },
   { cat: "Backend", re: /back[\s-]?end|\bapi\b|node|django|flask|spring|golang|\bgo\b|rails|php|laravel|microservice/i },
-  { cat: "Mobile", re: /\b(android|ios|mobile|react native|flutter|kotlin|swift)\b/i },
   { cat: "DevOps", re: /devops|\bsre\b|infrastructure|kubernetes|docker|terraform|cloud engineer|platform engineer/i },
   { cat: "Design", re: /\b(designer|ux|ui\/ux|product design|figma)\b/i },
   { cat: "QA", re: /\b(qa|quality assurance|test engineer|sdet|automation test)\b/i },
@@ -98,9 +98,13 @@ const CATEGORY_RULES: { cat: JobCategory; re: RegExp }[] = [
 export function categorize(
   job: Pick<Job, "title" | "role_title" | "required_skills">
 ): JobCategory {
-  const hay = `${job.title} ${job.role_title ?? ""} ${(job.required_skills ?? []).join(" ")}`;
-  for (const { cat, re } of CATEGORY_RULES) {
-    if (re.test(hay)) return cat;
+  // The title decides first: a "Backend Developer" who needs PostgreSQL is
+  // still Backend, not Data. Skills only break ties for vague titles.
+  const title = `${job.title} ${job.role_title ?? ""}`;
+  const skills = (job.required_skills ?? []).join(" ");
+  for (const hay of [title, skills]) {
+    const rule = CATEGORY_RULES.find(({ re }) => re.test(hay));
+    if (rule) return rule.cat;
   }
   return "Other";
 }

@@ -15,10 +15,10 @@ type Result<T> = { ok: true; data: T } | { ok: false; error: string };
 
 type Ctx =
   | { ok: false; error: string }
-  | { ok: true; supabase: ReturnType<typeof createClient>; resume: Resume };
+  | { ok: true; supabase: Awaited<ReturnType<typeof createClient>>; resume: Resume };
 
 async function getContext(): Promise<Ctx> {
-  const supabase = createClient();
+  const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -45,7 +45,7 @@ async function getContext(): Promise<Ctx> {
   return { ok: true, supabase, resume: cleaned };
 }
 
-async function getJob(supabase: ReturnType<typeof createClient>, jobId: string) {
+async function getJob(supabase: Awaited<ReturnType<typeof createClient>>, jobId: string) {
   const { data } = await supabase
     .from("jobs")
     .select("*")
