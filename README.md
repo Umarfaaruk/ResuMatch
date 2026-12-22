@@ -6,6 +6,8 @@ ATS-ready resumes and smart job matches for Indian freshers. Upload a resume,
 let AI parse and rewrite it ATS-safe, get ranked job matches, track every
 application, and see which skills to learn next. Runs entirely on free tiers.
 
+**Live app:** https://jobly-pearl.vercel.app
+
 ![Jobly dashboard with sample data](docs/dashboard.png)
 
 ## Features
