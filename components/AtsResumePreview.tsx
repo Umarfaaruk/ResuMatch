@@ -6,7 +6,7 @@ import { Download, Pencil, Loader2, X, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { updateResumeText } from "@/app/actions/resume";
-import { isHeading } from "@/lib/pdf-client";
+import { downloadTextAsPdf, isHeading } from "@/lib/pdf-client";
 import { cn } from "@/lib/utils";
 
 export interface ResumeVersion {
@@ -24,7 +24,6 @@ interface AtsResumePreviewProps {
   /** Used to name the downloaded file. */
   fileLabel?: string;
 }
-
 
 export function AtsResumePreview({
   versions,
@@ -80,66 +79,10 @@ export function AtsResumePreview({
     if (!current) return;
     setDownloading(true);
     try {
-      // jsPDF is loaded lazily so it never ships in the initial bundle.
-      const { jsPDF } = await import("jspdf");
-      const doc = new jsPDF({ unit: "pt", format: "a4" });
-      const fontFamily = current.serif ? "times" : "helvetica";
-
-      const marginX = 48;
-      const marginTop = 56;
-      const marginBottom = 56;
-      const pageWidth = doc.internal.pageSize.getWidth();
-      const pageHeight = doc.internal.pageSize.getHeight();
-      const maxWidth = pageWidth - marginX * 2;
-      const lineHeight = 15;
-      let y = marginTop;
-
-      const addPageIfNeeded = (needed: number) => {
-        if (y + needed > pageHeight - marginBottom) {
-          doc.addPage();
-          y = marginTop;
-        }
-      };
-
-      lines.forEach((raw, idx) => {
-        const line = raw.replace(/\s+$/g, "");
-
-        if (line.trim() === "") {
-          y += lineHeight * 0.6;
-          return;
-        }
-
-        // Treat the very first non-empty line as the name (larger).
-        const isName = idx === 0 && line.trim().length <= 60;
-        const heading = !isName && isHeading(line);
-
-        doc.setFont(fontFamily, heading || isName ? "bold" : "normal");
-        doc.setFontSize(isName ? 16 : heading ? 12 : 11);
-
-        const wrapped: string[] = doc.splitTextToSize(line, maxWidth);
-        for (const piece of wrapped) {
-          addPageIfNeeded(lineHeight);
-          doc.text(piece, marginX, y);
-          y += lineHeight;
-        }
-        if (heading) {
-          addPageIfNeeded(4);
-          doc.setDrawColor(180);
-          doc.line(
-            marginX,
-            y - lineHeight + 3,
-            pageWidth - marginX,
-            y - lineHeight + 3
-          );
-          y += 2;
-        }
+      await downloadTextAsPdf(text, `${fileLabel}-${current.key}`, {
+        serif: current.serif,
+        headingRules: true,
       });
-
-      const safe = `${fileLabel}-${current.key}`.replace(
-        /[^a-zA-Z0-9._-]/g,
-        "_"
-      );
-      doc.save(`${safe}.pdf`);
       toast({ title: `Downloaded ${current.label} PDF`, variant: "success" });
     } catch (err) {
       toast({

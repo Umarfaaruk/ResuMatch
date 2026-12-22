@@ -4,7 +4,11 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { parseResumeText } from "@/lib/groq";
 import { buildAtsText, buildHumanizedText } from "@/lib/resume-format";
-import type { ExperienceLevel, ParsedResume } from "@/lib/types";
+import {
+  BUILDER_FILE_PATH,
+  type ExperienceLevel,
+  type ParsedResume,
+} from "@/lib/types";
 
 export interface BuilderInput {
   name?: string;
@@ -48,7 +52,7 @@ export async function updateResumeText(
     return { ok: false, error: "The resume text is too short to save." };
   }
 
-  const supabase = createClient();
+  const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -91,7 +95,7 @@ export async function updateResumeText(
 export async function buildResume(
   input: BuilderInput
 ): Promise<{ ok: boolean; error?: string }> {
-  const supabase = createClient();
+  const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -154,26 +158,35 @@ export async function buildResume(
     if (ai.parsed.humanized_text && ai.parsed.humanized_text.length > 80) {
       humanizedText = ai.parsed.humanized_text;
     }
+    // The form promises an AI-drafted summary when it is left blank.
+    if (!parsed.summary) parsed.summary = ai.parsed.summary;
   } catch {
     /* keep deterministic versions */
   }
   parsed.humanized_text = humanizedText;
 
+  // Save the new resume first, then retire the previous ones — a failed
+  // insert must never leave the user without an active resume.
+  const { data: inserted, error } = await supabase
+    .from("resumes")
+    .insert({
+      user_id: user.id,
+      original_file_path: BUILDER_FILE_PATH,
+      parsed_json: parsed,
+      ats_text: atsText,
+      is_active: true,
+    })
+    .select("id")
+    .single();
+
+  if (error) return { ok: false, error: "Failed to save your resume." };
+
   await supabase
     .from("resumes")
     .update({ is_active: false })
     .eq("user_id", user.id)
-    .eq("is_active", true);
-
-  const { error } = await supabase.from("resumes").insert({
-    user_id: user.id,
-    original_file_path: "builder",
-    parsed_json: parsed,
-    ats_text: atsText,
-    is_active: true,
-  });
-
-  if (error) return { ok: false, error: "Failed to save your resume." };
+    .eq("is_active", true)
+    .neq("id", inserted.id);
 
   revalidatePath("/resume");
   revalidatePath("/dashboard");

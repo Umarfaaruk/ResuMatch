@@ -36,7 +36,7 @@ export async function POST(request: Request) {
   const isCron =
     !!process.env.CRON_SECRET && cronSecret === process.env.CRON_SECRET;
   if (!isCron) {
-    const supabase = createClient();
+    const supabase = await createClient();
     const {
       data: { user },
     } = await supabase.auth.getUser();

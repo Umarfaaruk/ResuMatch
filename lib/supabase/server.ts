@@ -9,8 +9,8 @@ import { cache } from "react";
  */
 export const createClient = cache(_createClient);
 
-function _createClient() {
-  const cookieStore = cookies();
+async function _createClient() {
+  const cookieStore = await cookies();
 
   return createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -41,7 +41,7 @@ function _createClient() {
  * Supabase Auth — the main source of slow page loads.
  */
 export const getUser = cache(async () => {
-  const supabase = createClient();
+  const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();

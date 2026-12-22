@@ -12,6 +12,19 @@ interface ActionResult {
 }
 
 /**
+ * The original applied date survives later moves (applied → interview →
+ * rejected); it is stamped once, and cleared when a job goes back to "saved".
+ */
+function nextAppliedDate(
+  status: ApplicationStatus,
+  current: string | null | undefined
+): string | null {
+  if (status === "saved") return null;
+  if (current) return current;
+  return status === "rejected" ? null : new Date().toISOString();
+}
+
+/**
  * Create or update the current user's application for a job.
  * Sets applied_date when moving into the "applied" state for the first time.
  */
@@ -23,23 +36,25 @@ export async function upsertApplication(
     return { ok: false, error: "Invalid status" };
   }
 
-  const supabase = createClient();
+  const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "Not authenticated" };
 
-  const appliedDate =
-    status === "applied" || status === "interview"
-      ? new Date().toISOString()
-      : null;
+  const { data: existing } = await supabase
+    .from("applications")
+    .select("applied_date")
+    .eq("user_id", user.id)
+    .eq("job_id", jobId)
+    .maybeSingle();
 
   const { error } = await supabase.from("applications").upsert(
     {
       user_id: user.id,
       job_id: jobId,
       status,
-      applied_date: appliedDate,
+      applied_date: nextAppliedDate(status, existing?.applied_date),
     },
     { onConflict: "user_id,job_id" }
   );
@@ -57,7 +72,7 @@ export async function upsertApplication(
  * from here (use the Applications board for that).
  */
 export async function unsaveJob(jobId: string): Promise<ActionResult> {
-  const supabase = createClient();
+  const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -83,7 +98,7 @@ export async function updateApplicationNotes(
   applicationId: string,
   notes: string
 ): Promise<ActionResult> {
-  const supabase = createClient();
+  const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -110,20 +125,25 @@ export async function updateApplicationStatus(
     return { ok: false, error: "Invalid status" };
   }
 
-  const supabase = createClient();
+  const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "Not authenticated" };
 
-  const patch: Record<string, unknown> = { status };
-  if (status === "applied" || status === "interview") {
-    patch.applied_date = new Date().toISOString();
-  }
+  const { data: existing } = await supabase
+    .from("applications")
+    .select("applied_date")
+    .eq("id", applicationId)
+    .eq("user_id", user.id)
+    .maybeSingle();
 
   const { error } = await supabase
     .from("applications")
-    .update(patch)
+    .update({
+      status,
+      applied_date: nextAppliedDate(status, existing?.applied_date),
+    })
     .eq("id", applicationId)
     .eq("user_id", user.id);
 
@@ -138,7 +158,7 @@ export async function updateApplicationStatus(
 export async function deleteApplication(
   applicationId: string
 ): Promise<ActionResult> {
-  const supabase = createClient();
+  const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();

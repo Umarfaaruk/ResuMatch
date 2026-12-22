@@ -84,16 +84,17 @@ const STEPS = [
 export default async function LandingPage({
   searchParams,
 }: {
-  searchParams: { code?: string };
+  searchParams: Promise<{ code?: string }>;
 }) {
   // Resilience: if an OAuth code lands on the root (some Supabase Site URL
   // configs redirect here instead of /auth/callback), forward it to the
   // callback handler so the session is exchanged instead of silently dropped.
-  if (searchParams?.code) {
-    redirect(`/auth/callback?code=${searchParams.code}&next=/dashboard`);
+  const { code } = await searchParams;
+  if (code) {
+    redirect(`/auth/callback?code=${encodeURIComponent(code)}&next=/dashboard`);
   }
 
-  const supabase = createClient();
+  const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -188,7 +189,7 @@ export default async function LandingPage({
                       </span>
                     </div>
                     <p className="text-sm text-primary-foreground/70">
-                      Razorpay · Bangalore · Posted today
+                      Fintech startup · Bangalore · Posted today
                     </p>
                   </div>
                   <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border-4 border-warm text-lg font-bold text-warm">

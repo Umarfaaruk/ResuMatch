@@ -1,7 +1,10 @@
 import OpenAI from "openai";
 import type { ParsedResume, ExperienceLevel } from "./types";
-import { buildAtsText, buildHumanizedText } from "./resume-format";
-import { repairInterleavedText } from "./resume-format";
+import {
+  buildAtsText,
+  buildHumanizedText,
+  repairInterleavedText,
+} from "./resume-format";
 
 const GROQ_BASE_URL = "https://api.groq.com/openai/v1";
 const DEFAULT_MODEL = "openai/gpt-oss-20b";
@@ -18,8 +21,6 @@ export function getGroqClient() {
 export function getGroqModel() {
   return process.env.GROQ_MODEL || DEFAULT_MODEL;
 }
-
-const getClient = getGroqClient;
 
 export interface ParseResult {
   parsed: ParsedResume;
@@ -61,8 +62,8 @@ const ALLOWED_LEVELS: ExperienceLevel[] = ["fresher", "junior", "mid"];
 
 /** Calls Groq to parse + rewrite a resume from its raw extracted text. */
 export async function parseResumeText(rawText: string): Promise<ParseResult> {
-  const client = getClient();
-  const model = process.env.GROQ_MODEL || DEFAULT_MODEL;
+  const client = getGroqClient();
+  const model = getGroqModel();
 
   // Keep input + completion inside Groq's free-tier 8k tokens-per-minute
   // budget: ~10k chars of resume (~2.5k tokens) + prompt + 4k completion.

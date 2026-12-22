@@ -72,7 +72,7 @@ export function AdminPanel({ data }: { data: AdminData }) {
           <Card key={s.label}>
             <CardContent className="flex items-center gap-3 p-4">
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                <s.icon className="h-4.5 w-4.5 h-5 w-5" />
+                <s.icon className="h-5 w-5" />
               </span>
               <div>
                 <p className="text-xl font-bold leading-none text-foreground">
@@ -254,7 +254,7 @@ function IssueRow({ issue }: { issue: AdminIssue }) {
             </Select>
             <Button onClick={save} disabled={saving} size="sm">
               {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-              Save & notify
+              Save reply
             </Button>
           </div>
         </div>

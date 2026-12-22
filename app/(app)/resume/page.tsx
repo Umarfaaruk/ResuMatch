@@ -21,8 +21,8 @@ import { ResumeViews } from "@/components/ResumeViews";
 import { AtsScoreCard } from "@/components/AtsScoreCard";
 import { getActiveResume } from "@/lib/queries";
 import { createClient } from "@/lib/supabase/server";
-import { buildAtsText } from "@/lib/resume-format";
-import type { ParsedResume } from "@/lib/types";
+import { buildAtsText, formatSkill } from "@/lib/resume-format";
+import { BUILDER_FILE_PATH, type ParsedResume } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -71,8 +71,11 @@ export default async function ResumePage() {
 
   // A short-lived signed URL to view the originally uploaded file.
   let originalUrl: string | null = null;
-  if (resume.original_file_path) {
-    const supabase = createClient();
+  if (
+    resume.original_file_path &&
+    resume.original_file_path !== BUILDER_FILE_PATH
+  ) {
+    const supabase = await createClient();
     const { data } = await supabase.storage
       .from("resumes")
       .createSignedUrl(resume.original_file_path, 60 * 10);
@@ -129,8 +132,8 @@ export default async function ResumePage() {
               {parsed.skills.length ? (
                 <div className="flex flex-wrap gap-1.5">
                   {parsed.skills.map((s) => (
-                    <Badge key={s} variant="secondary" className="capitalize">
-                      {s}
+                    <Badge key={s} variant="secondary">
+                      {formatSkill(s)}
                     </Badge>
                   ))}
                 </div>

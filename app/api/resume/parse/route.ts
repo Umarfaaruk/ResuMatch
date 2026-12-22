@@ -8,7 +8,7 @@ export const runtime = "nodejs";
 export const maxDuration = 60;
 
 export async function POST(request: Request) {
-  const supabase = createClient();
+  const supabase = await createClient();
 
   const {
     data: { user },
@@ -39,7 +39,7 @@ export async function POST(request: Request) {
   }
 
   // Only resume document types are parseable.
-  if (!/\.(pdf|docx?)$/i.test(fileName)) {
+  if (!/\.(pdf|docx)$/i.test(fileName)) {
     return NextResponse.json(
       { error: "Please upload a PDF or DOCX file." },
       { status: 415 }
@@ -148,13 +148,8 @@ export async function POST(request: Request) {
   const atsText = buildAtsText(p);
   p.humanized_text = buildHumanizedText(p);
 
-  // 3) Save: deactivate previous resumes, insert the new active one.
-  await supabase
-    .from("resumes")
-    .update({ is_active: false })
-    .eq("user_id", user.id)
-    .eq("is_active", true);
-
+  // 3) Save the new resume first, then retire the previous ones — a failed
+  // insert must never leave the user without an active resume.
   const { data: inserted, error: insertError } = await supabase
     .from("resumes")
     .insert({
@@ -174,6 +169,13 @@ export async function POST(request: Request) {
       { status: 500 }
     );
   }
+
+  await supabase
+    .from("resumes")
+    .update({ is_active: false })
+    .eq("user_id", user.id)
+    .eq("is_active", true)
+    .neq("id", inserted.id);
 
   return NextResponse.json({ id: inserted.id, ok: true });
 }

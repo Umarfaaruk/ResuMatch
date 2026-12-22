@@ -7,8 +7,11 @@
 //     are set.
 //   • Remotive (https://remotive.com) — keyless API of remote software jobs;
 //     each listing links to its live posting with an Apply button.
+//   • Jobicy (https://jobicy.com) — keyless feed of remote engineering roles.
+//   • Arbeitnow (https://www.arbeitnow.com) — keyless high-volume board.
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { fetchAllRows } from "./supabase/paginate";
 import type { ExperienceLevel } from "./types";
 
 interface LiveJob {
@@ -52,20 +55,21 @@ function extractSkills(text: string, max = 8): string[] {
   return found;
 }
 
-function stripHtml(html: string): string {
+export function stripHtml(html: string): string {
   return (html ?? "")
     .replace(/<[^>]+>/g, " ")
-    .replace(/&nbsp;|&amp;|&lt;|&gt;|&#\d+;|&[a-z]+;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&#\d+;|&[a-z]+;/g, " ")
     .replace(/\s+/g, " ")
     .trim();
 }
 
-function inferLevel(title: string): ExperienceLevel {
+export function inferLevel(title: string): ExperienceLevel {
   const t = title.toLowerCase();
-  if (/intern|trainee|fresher|graduate|entry[- ]?level|associate/.test(t)) {
+  if (/\b(interns?|internship|trainee|fresher|graduate|entry[- ]?level|associate)\b/.test(t)) {
     return "fresher";
   }
-  if (/junior|jr\.?\b/.test(t)) return "junior";
+  if (/\b(junior|jr)\b/.test(t)) return "junior";
   return "mid";
 }
 
@@ -346,15 +350,39 @@ export interface SyncResult {
   pruned: number;
 }
 
+const MAX_AGE_DAYS = 14;
+const DELETE_BATCH = 100;
+
+/**
+ * Identity of a listing. Adzuna adds per-request tracking parameters to its
+ * redirect URLs, so the same ad has a new URL on every fetch — compare those
+ * by path only. Everywhere else the full URL is the identity.
+ */
+export function listingKey(sourceUrl: string): string {
+  try {
+    const url = new URL(sourceUrl);
+    if (/(^|\.)adzuna\./.test(url.hostname)) {
+      return `${url.hostname}${url.pathname}`;
+    }
+  } catch {
+    /* not a URL — fall through to the raw value */
+  }
+  return sourceUrl;
+}
+
+interface JobRow {
+  id: string;
+  source_url: string | null;
+  posted_date: string;
+}
+
 /**
  * Fetch live jobs from all configured providers and insert any listings we
- * don't already have (deduped by source_url). Keeps the feed CURRENT:
- * fabricated seed jobs and listings older than 30 days are removed — except
- * ones a user has saved or applied to, which must survive for their tracker.
+ * don't already have. Keeps the feed CURRENT: fabricated seed jobs and
+ * listings older than MAX_AGE_DAYS are removed — except ones a user has saved
+ * or applied to, which must survive for their tracker.
  */
-export async function syncJobs(
-  svc: SupabaseClient
-): Promise<SyncResult> {
+export async function syncJobs(svc: SupabaseClient): Promise<SyncResult> {
   const results = await Promise.allSettled([
     fetchAdzuna(),
     fetchJobicy(),
@@ -369,79 +397,84 @@ export async function syncJobs(
   }
   if (live.length === 0) return { inserted: 0, pruned: 0 };
 
-  const { data: existing } = await svc.from("jobs").select("source_url");
-  const have = new Set(
-    (existing ?? []).map((x: { source_url: string | null }) => x.source_url)
+  const cutoff = new Date(Date.now() - MAX_AGE_DAYS * 86_400_000)
+    .toISOString()
+    .slice(0, 10);
+
+  const existing = await fetchAllRows<JobRow>((from, to) =>
+    svc
+      .from("jobs")
+      .select("id, source_url, posted_date")
+      .order("id")
+      .range(from, to)
   );
 
-  // Dedupe within the batch and against the table.
-  const seen = new Set<string>();
+  // Dedupe within the batch and against the table. Listings already past the
+  // cutoff are skipped, or they would be inserted and purged on every sync.
+  const seen = new Set(
+    existing.flatMap((j) => (j.source_url ? [listingKey(j.source_url)] : []))
+  );
   const fresh = live.filter((j) => {
-    if (have.has(j.source_url) || seen.has(j.source_url)) return false;
-    seen.add(j.source_url);
+    const key = listingKey(j.source_url);
+    if (
+      seen.has(key) ||
+      j.posted_date < cutoff ||
+      !/^https?:\/\//i.test(j.source_url)
+    ) {
+      return false;
+    }
+    seen.add(key);
     return true;
   });
 
   let inserted = 0;
   if (fresh.length > 0) {
     const { error } = await svc.from("jobs").insert(fresh);
-    if (error) {
-      console.error("Jobs insert failed:", error);
-    } else {
-      inserted = fresh.length;
-    }
+    if (error) console.error("Jobs insert failed:", error);
+    else inserted = fresh.length;
   }
 
-  // Prune seed jobs once real listings are in the table.
-  let pruned = 0;
+  // Seed jobs go once real listings exist; stale ones go regardless.
+  const isSeed = (j: JobRow) =>
+    !!j.source_url && SEED_URLS.includes(j.source_url);
   const hasLiveData =
-    inserted > 0 ||
-    (existing ?? []).some(
-      (x: { source_url: string | null }) =>
-        x.source_url && !SEED_URLS.includes(x.source_url)
-    );
-  if (hasLiveData) {
-    const { data: seedRows } = await svc
-      .from("jobs")
-      .select("id, source_url")
-      .in("source_url", SEED_URLS);
-    if (seedRows?.length) {
-      const { data: apps } = await svc.from("applications").select("job_id");
-      const usedIds = new Set(
-        (apps ?? []).map((a: { job_id: string }) => a.job_id)
-      );
-      const deletable = seedRows
-        .filter((r: { id: string }) => !usedIds.has(r.id))
-        .map((r: { id: string }) => r.id);
-      if (deletable.length > 0) {
-        const { error } = await svc.from("jobs").delete().in("id", deletable);
-        if (!error) pruned = deletable.length;
-      }
-    }
-  }
-
-  // Purge stale listings (14+ days old) that nobody is tracking, so the
-  // board only ever shows openings that are still worth applying to.
-  const cutoff = new Date(Date.now() - 14 * 86_400_000)
-    .toISOString()
-    .slice(0, 10);
-  const { data: staleRows } = await svc
-    .from("jobs")
-    .select("id")
-    .lt("posted_date", cutoff);
-  if (staleRows?.length) {
-    const { data: apps } = await svc.from("applications").select("job_id");
-    const usedIds = new Set(
-      (apps ?? []).map((a: { job_id: string }) => a.job_id)
-    );
-    const stale = staleRows
-      .filter((r: { id: string }) => !usedIds.has(r.id))
-      .map((r: { id: string }) => r.id);
-    if (stale.length > 0) {
-      const { error } = await svc.from("jobs").delete().in("id", stale);
-      if (!error) pruned += stale.length;
-    }
-  }
+    inserted > 0 || existing.some((j) => j.source_url && !isSeed(j));
+  const removable = existing.filter(
+    (j) => j.posted_date < cutoff || (hasLiveData && isSeed(j))
+  );
+  const pruned = await deleteUntracked(
+    svc,
+    removable.map((j) => j.id)
+  );
 
   return { inserted, pruned };
+}
+
+/**
+ * Delete jobs nobody is tracking. Deleting a job cascades to its applications,
+ * so this must know every tracked job first: fetchAllRows throws rather than
+ * returning a partial list, which aborts the purge.
+ */
+async function deleteUntracked(
+  svc: SupabaseClient,
+  jobIds: string[]
+): Promise<number> {
+  if (jobIds.length === 0) return 0;
+  const tracked = new Set(
+    (
+      await fetchAllRows<{ job_id: string }>((from, to) =>
+        svc.from("applications").select("job_id").order("id").range(from, to)
+      )
+    ).map((a) => a.job_id)
+  );
+  const ids = jobIds.filter((id) => !tracked.has(id));
+
+  let deleted = 0;
+  for (let i = 0; i < ids.length; i += DELETE_BATCH) {
+    const batch = ids.slice(i, i + DELETE_BATCH);
+    const { error } = await svc.from("jobs").delete().in("id", batch);
+    if (error) console.error("Jobs purge failed:", error);
+    else deleted += batch.length;
+  }
+  return deleted;
 }

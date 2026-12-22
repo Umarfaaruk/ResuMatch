@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/card";
 import { useToast } from "@/components/ui/toast";
 import { buildResume, type BuilderInput } from "@/app/actions/resume";
+import { formatSkill } from "@/lib/resume-format";
 import type { ExperienceLevel, ParsedResume } from "@/lib/types";
 
 interface ExpRow {
@@ -223,8 +224,8 @@ export function ResumeBuilderForm({
           {skills.length > 0 && (
             <div className="mt-3 flex flex-wrap gap-1.5">
               {skills.map((s) => (
-                <Badge key={s} variant="secondary" className="gap-1 capitalize">
-                  {s}
+                <Badge key={s} variant="secondary" className="gap-1">
+                  {formatSkill(s)}
                   <button
                     type="button"
                     onClick={() => setSkills((cur) => cur.filter((x) => x !== s))}
