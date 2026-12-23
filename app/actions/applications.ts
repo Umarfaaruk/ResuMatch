@@ -2,26 +2,18 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import {
+  APPLICATION_STATUSES,
+  MAX_NOTES_LENGTH,
+  nextAppliedDate,
+} from "@/lib/applications";
+import { isDemo, updateDemoApplications } from "@/lib/demo/session";
+import { jobIdFromApplicationId, setNotes, setStatus } from "@/lib/demo/state";
 import type { ApplicationStatus } from "@/lib/types";
-
-const VALID: ApplicationStatus[] = ["saved", "applied", "interview", "rejected"];
 
 interface ActionResult {
   ok: boolean;
   error?: string;
-}
-
-/**
- * The original applied date survives later moves (applied → interview →
- * rejected); it is stamped once, and cleared when a job goes back to "saved".
- */
-function nextAppliedDate(
-  status: ApplicationStatus,
-  current: string | null | undefined
-): string | null {
-  if (status === "saved") return null;
-  if (current) return current;
-  return status === "rejected" ? null : new Date().toISOString();
 }
 
 /**
@@ -32,8 +24,14 @@ export async function upsertApplication(
   jobId: string,
   status: ApplicationStatus
 ): Promise<ActionResult> {
-  if (!VALID.includes(status)) {
+  if (!APPLICATION_STATUSES.includes(status)) {
     return { ok: false, error: "Invalid status" };
+  }
+
+  if (await isDemo()) {
+    return updateDemoApplications((tracked) =>
+      setStatus(tracked, jobId, status)
+    );
   }
 
   const supabase = await createClient();
@@ -72,6 +70,12 @@ export async function upsertApplication(
  * from here (use the Applications board for that).
  */
 export async function unsaveJob(jobId: string): Promise<ActionResult> {
+  if (await isDemo()) {
+    return updateDemoApplications((tracked) =>
+      tracked.filter((a) => a.jobId !== jobId || a.status !== "saved")
+    );
+  }
+
   const supabase = await createClient();
   const {
     data: { user },
@@ -98,6 +102,12 @@ export async function updateApplicationNotes(
   applicationId: string,
   notes: string
 ): Promise<ActionResult> {
+  if (await isDemo()) {
+    return updateDemoApplications((tracked) =>
+      setNotes(tracked, jobIdFromApplicationId(applicationId), notes)
+    );
+  }
+
   const supabase = await createClient();
   const {
     data: { user },
@@ -106,7 +116,7 @@ export async function updateApplicationNotes(
 
   const { error } = await supabase
     .from("applications")
-    .update({ notes: notes.trim().slice(0, 2000) || null })
+    .update({ notes: notes.trim().slice(0, MAX_NOTES_LENGTH) || null })
     .eq("id", applicationId)
     .eq("user_id", user.id);
 
@@ -121,8 +131,14 @@ export async function updateApplicationStatus(
   applicationId: string,
   status: ApplicationStatus
 ): Promise<ActionResult> {
-  if (!VALID.includes(status)) {
+  if (!APPLICATION_STATUSES.includes(status)) {
     return { ok: false, error: "Invalid status" };
+  }
+
+  if (await isDemo()) {
+    return updateDemoApplications((tracked) =>
+      setStatus(tracked, jobIdFromApplicationId(applicationId), status)
+    );
   }
 
   const supabase = await createClient();
@@ -158,6 +174,12 @@ export async function updateApplicationStatus(
 export async function deleteApplication(
   applicationId: string
 ): Promise<ActionResult> {
+  if (await isDemo()) {
+    return updateDemoApplications((tracked) =>
+      tracked.filter((a) => a.jobId !== jobIdFromApplicationId(applicationId))
+    );
+  }
+
   const supabase = await createClient();
   const {
     data: { user },

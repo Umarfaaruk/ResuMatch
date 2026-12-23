@@ -1,10 +1,12 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useDropzone, type FileRejection } from "react-dropzone";
 import { UploadCloud, FileText, Loader2, RefreshCw } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { useDemo } from "@/components/DemoMode";
 import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
 
@@ -27,7 +29,7 @@ const MAX_SIZE = 5 * 1024 * 1024; // 5 MB
 export function ResumeUploader({ compact = false }: ResumeUploaderProps) {
   const router = useRouter();
   const { toast } = useToast();
-  const supabase = React.useMemo(() => createClient(), []);
+  const demo = useDemo();
   const [stage, setStage] = React.useState<Stage>("idle");
 
   const busy = stage !== "idle";
@@ -36,6 +38,7 @@ export function ResumeUploader({ compact = false }: ResumeUploaderProps) {
     async (file: File) => {
       setStage("uploading");
       try {
+        const supabase = createClient();
         const {
           data: { user },
         } = await supabase.auth.getUser();
@@ -82,7 +85,7 @@ export function ResumeUploader({ compact = false }: ResumeUploaderProps) {
         setStage("idle");
       }
     },
-    [router, supabase, toast]
+    [router, toast]
   );
 
   const onDrop = React.useCallback(
@@ -107,7 +110,7 @@ export function ResumeUploader({ compact = false }: ResumeUploaderProps) {
     accept: ACCEPT,
     maxSize: MAX_SIZE,
     multiple: false,
-    disabled: busy,
+    disabled: busy || demo,
   });
 
   const stageLabel =
@@ -116,6 +119,21 @@ export function ResumeUploader({ compact = false }: ResumeUploaderProps) {
       : stage === "parsing"
         ? "AI is parsing & optimizing…"
         : "";
+
+  if (demo) {
+    return (
+      <p className="rounded-lg border border-dashed px-4 py-3 text-sm text-muted-foreground">
+        File upload needs an account. In the demo, use the{" "}
+        <Link
+          href="/resume/build"
+          className="font-medium text-primary hover:underline"
+        >
+          resume builder
+        </Link>
+        .
+      </p>
+    );
+  }
 
   if (compact) {
     return (

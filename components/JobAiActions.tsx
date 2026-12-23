@@ -25,6 +25,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
+import { DemoAiNote } from "@/components/DemoMode";
 import { useToast } from "@/components/ui/toast";
 import { coverLetterAction, tailorResumeAction } from "@/app/actions/ai";
 import { downloadTextAsPdf } from "@/lib/pdf-client";
@@ -95,21 +96,15 @@ export function JobAiActions({ job }: { job: Job }) {
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuItem
-            onSelect={(e) => {
-              // Defer so the menu fully closes before the dialog opens
-              // (prevents Radix leaving pointer-events:none on <body>).
-              e.preventDefault();
-              setTimeout(runCover, 0);
-            }}
+            // Defer so the menu closes before the dialog opens (prevents Radix
+            // leaving pointer-events:none on <body>).
+            onSelect={() => setTimeout(runCover, 0)}
           >
             <FileSignature className="h-4 w-4" />
             Generate cover letter
           </DropdownMenuItem>
           <DropdownMenuItem
-            onSelect={(e) => {
-              e.preventDefault();
-              setTimeout(runTailor, 0);
-            }}
+            onSelect={() => setTimeout(runTailor, 0)}
           >
             <Wand2 className="h-4 w-4" />
             Tailor my resume to this
@@ -136,6 +131,7 @@ export function JobAiActions({ job }: { job: Job }) {
                 <Loading text="Writing your cover letter…" />
               ) : (
                 <>
+                  <DemoAiNote />
                   <textarea
                     value={letter}
                     onChange={(e) => setLetter(e.target.value)}
@@ -177,6 +173,7 @@ export function JobAiActions({ job }: { job: Job }) {
                 <Loading text="Tailoring your resume…" />
               ) : tailor ? (
                 <div className="space-y-3 overflow-y-auto">
+                  <DemoAiNote />
                   {tailor.addedKeywords.length > 0 && (
                     <div>
                       <p className="mb-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">

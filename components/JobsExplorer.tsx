@@ -14,6 +14,7 @@ import {
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { JobCard } from "@/components/JobCard";
+import { useDemo } from "@/components/DemoMode";
 import { useToast } from "@/components/ui/toast";
 import { isInternship, categorize, JOB_CATEGORIES } from "@/lib/matching";
 import { cn } from "@/lib/utils";
@@ -42,6 +43,7 @@ export function JobsExplorer({
 }: JobsExplorerProps) {
   const router = useRouter();
   const { toast } = useToast();
+  const demo = useDemo();
   const [query, setQuery] = React.useState("");
   const [location, setLocation] = React.useState("all");
   const [level, setLevel] = React.useState("all");
@@ -74,7 +76,7 @@ export function JobsExplorer({
   // "What's new since I last looked?" — compare against the newest
   // posted_date the user saw on their previous visit (per mode).
   React.useEffect(() => {
-    if (jobs.length === 0) return;
+    if (demo || jobs.length === 0) return;
     const key = `jobly-last-seen-${mode}`;
     const lastSeen = localStorage.getItem(key);
     const newest = jobs
@@ -97,6 +99,7 @@ export function JobsExplorer({
   // Keep the board fresh: pull the latest listings from the live job feeds
   // once a minute while the page is open (the server rate-limits providers).
   React.useEffect(() => {
+    if (demo) return;
     let cancelled = false;
     async function sync() {
       try {
@@ -113,7 +116,7 @@ export function JobsExplorer({
       cancelled = true;
       clearInterval(id);
     };
-  }, [router]);
+  }, [router, demo]);
 
   const locations = React.useMemo(
     () => Array.from(new Set(jobs.map((j) => city(j.location)))).sort(),
@@ -167,7 +170,7 @@ export function JobsExplorer({
             aria-label="Search jobs"
           />
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2 sm:flex-nowrap">
           <Select value={location} onValueChange={setLocation}>
             <SelectTrigger className="w-36" aria-label="Filter by location">
               <SelectValue placeholder="Location" />
@@ -258,8 +261,10 @@ export function JobsExplorer({
         {filtered.length === 1 ? noun : `${noun}s`}
         {query.trim() && <span>matching &ldquo;{query.trim()}&rdquo;</span>}
         <span className="ml-auto inline-flex items-center gap-1.5 text-xs">
-          <RadioTower className="h-3.5 w-3.5 text-success" />
-          Live feed — refreshes every minute
+          <RadioTower
+            className={cn("h-3.5 w-3.5", demo ? "text-warm" : "text-success")}
+          />
+          {demo ? "Sample listings" : "Live feed — refreshes every minute"}
         </span>
       </div>
 

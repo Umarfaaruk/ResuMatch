@@ -1,5 +1,8 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import type { User } from "@supabase/supabase-js";
+import { DEMO_COOKIE } from "@/lib/demo/cookie";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
 
 const PROTECTED_PREFIXES = [
   "/dashboard",
@@ -19,35 +22,39 @@ const PROTECTED_PREFIXES = [
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });
 
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      cookies: {
-        getAll() {
-          return request.cookies.getAll();
-        },
-        setAll(cookiesToSet) {
-          cookiesToSet.forEach(({ name, value }) =>
-            request.cookies.set(name, value)
-          );
-          response = NextResponse.next({ request });
-          cookiesToSet.forEach(({ name, value, options }) =>
-            response.cookies.set(name, value, options)
-          );
+  // The demo runs on sample data only: no session to check or refresh.
+  if (request.cookies.get(DEMO_COOKIE)?.value === "1") return response;
+
+  let user: User | null = null;
+  if (isSupabaseConfigured()) {
+    const supabase = createServerClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+      {
+        cookies: {
+          getAll() {
+            return request.cookies.getAll();
+          },
+          setAll(cookiesToSet) {
+            cookiesToSet.forEach(({ name, value }) =>
+              request.cookies.set(name, value),
+            );
+            response = NextResponse.next({ request });
+            cookiesToSet.forEach(({ name, value, options }) =>
+              response.cookies.set(name, value, options),
+            );
+          },
         },
       },
-    }
-  );
+    );
 
-  // IMPORTANT: getUser() revalidates the token with Supabase Auth.
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+    // IMPORTANT: getUser() revalidates the token with Supabase Auth.
+    user = (await supabase.auth.getUser()).data.user;
+  }
 
   const { pathname } = request.nextUrl;
   const isProtected = PROTECTED_PREFIXES.some(
-    (p) => pathname === p || pathname.startsWith(`${p}/`)
+    (p) => pathname === p || pathname.startsWith(`${p}/`),
   );
 
   if (!user && isProtected) {

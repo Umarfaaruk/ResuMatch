@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { DEMO_COOKIE } from "@/lib/demo/cookie";
 import { safeRedirectPath } from "@/lib/safe-redirect";
 
 // Handles the OAuth / email-confirmation redirect: exchanges the `code`
@@ -16,12 +17,12 @@ export async function GET(request: Request) {
       // In production behind a proxy, prefer the forwarded host.
       const forwardedHost = request.headers.get("x-forwarded-host");
       const isLocalEnv = process.env.NODE_ENV === "development";
-      if (isLocalEnv) {
-        return NextResponse.redirect(`${origin}${next}`);
-      } else if (forwardedHost) {
-        return NextResponse.redirect(`https://${forwardedHost}${next}`);
-      }
-      return NextResponse.redirect(`${origin}${next}`);
+      const base =
+        forwardedHost && !isLocalEnv ? `https://${forwardedHost}` : origin;
+      const response = NextResponse.redirect(`${base}${next}`);
+      // A real session replaces the demo, so the account's own data shows.
+      response.cookies.delete(DEMO_COOKIE);
+      return response;
     }
   }
 

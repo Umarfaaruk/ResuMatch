@@ -11,6 +11,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { DemoAiNote } from "@/components/DemoMode";
 import { useToast } from "@/components/ui/toast";
 import { interviewPrepAction } from "@/app/actions/ai";
 
@@ -91,6 +92,7 @@ export function InterviewPrep({
 
       {prep && (
         <div className="space-y-6">
+          <DemoAiNote />
           <QuestionSection
             icon={<Code2 className="h-5 w-5 text-primary" />}
             title="Technical questions"

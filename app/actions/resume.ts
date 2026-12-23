@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { getDemoResume, isDemo, saveDemoResume } from "@/lib/demo/session";
 import { parseResumeText } from "@/lib/groq";
 import { buildAtsText, buildHumanizedText } from "@/lib/resume-format";
 import {
@@ -52,6 +53,16 @@ export async function updateResumeText(
     return { ok: false, error: "The resume text is too short to save." };
   }
 
+  if (await isDemo()) {
+    const { parsed_json, ats_text } = await getDemoResume();
+    const parsed = parsed_json as ParsedResume;
+    return saveDemoResume(
+      version === "ats"
+        ? { parsed, atsText: trimmed }
+        : { parsed: { ...parsed, humanized_text: trimmed }, atsText: ats_text }
+    );
+  }
+
   const supabase = await createClient();
   const {
     data: { user },
@@ -95,12 +106,6 @@ export async function updateResumeText(
 export async function buildResume(
   input: BuilderInput
 ): Promise<{ ok: boolean; error?: string }> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { ok: false, error: "Please log in again." };
-
   // Assemble the user's structured data (the source of truth).
   const parsed: ParsedResume = {
     name: clean(input.name) || undefined,
@@ -146,6 +151,14 @@ export async function buildResume(
       error: "Add at least your skills or one experience entry.",
     };
   }
+
+  if (await isDemo()) return saveDemoResume({ parsed, atsText: null });
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false, error: "Please log in again." };
 
   // Produce polished prose. Prefer AI; fall back to deterministic builders so
   // this always works even without a Groq key. We keep the user's structured

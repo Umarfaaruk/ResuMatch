@@ -8,6 +8,13 @@ import {
   type InterviewPrep,
   type TailorResult,
 } from "@/lib/ai";
+import {
+  demoCoverLetter,
+  demoInterviewPrep,
+  demoTailoredResume,
+} from "@/lib/demo/ai";
+import { demoJobs } from "@/lib/demo/data";
+import { getDemoResume, isDemo } from "@/lib/demo/session";
 import { buildAtsText, cleanParsedResume } from "@/lib/resume-format";
 import type { Job, ParsedResume, Resume } from "@/lib/types";
 
@@ -54,6 +61,17 @@ async function getJob(supabase: Awaited<ReturnType<typeof createClient>>, jobId:
   return (data as Job) ?? null;
 }
 
+/** The visitor's demo resume plus the sample job they picked. */
+async function getDemoContext(jobId: string) {
+  const resume = await getDemoResume();
+  const parsed = resume.parsed_json as ParsedResume;
+  return {
+    parsed,
+    atsText: resume.ats_text ?? buildAtsText(parsed),
+    job: demoJobs().find((j) => j.id === jobId),
+  };
+}
+
 function missingKey(err: unknown): boolean {
   return err instanceof Error && err.message.includes("GROQ_API_KEY");
 }
@@ -61,6 +79,12 @@ function missingKey(err: unknown): boolean {
 export async function coverLetterAction(
   jobId: string
 ): Promise<Result<string>> {
+  if (await isDemo()) {
+    const { parsed, job } = await getDemoContext(jobId);
+    if (!job) return { ok: false, error: "Job not found." };
+    return { ok: true, data: demoCoverLetter(parsed, job) };
+  }
+
   const ctx = await getContext();
   if (!ctx.ok) return { ok: false, error: ctx.error };
 
@@ -86,6 +110,8 @@ export async function coverLetterAction(
 export async function interviewPrepAction(
   roleTitle: string
 ): Promise<Result<InterviewPrep>> {
+  if (await isDemo()) return { ok: true, data: demoInterviewPrep(roleTitle) };
+
   const ctx = await getContext();
   if (!ctx.ok) return { ok: false, error: ctx.error };
 
@@ -108,6 +134,12 @@ export async function interviewPrepAction(
 export async function tailorResumeAction(
   jobId: string
 ): Promise<Result<TailorResult>> {
+  if (await isDemo()) {
+    const { parsed, atsText, job } = await getDemoContext(jobId);
+    if (!job) return { ok: false, error: "Job not found." };
+    return { ok: true, data: demoTailoredResume(parsed, atsText, job) };
+  }
+
   const ctx = await getContext();
   if (!ctx.ok) return { ok: false, error: ctx.error };
 
