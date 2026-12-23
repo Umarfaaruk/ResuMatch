@@ -13,7 +13,7 @@ import {
 import { redirect } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/Logo";
-import { createClient } from "@/lib/supabase/server";
+import { getUser } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
@@ -94,13 +94,8 @@ export default async function LandingPage({
     redirect(`/auth/callback?code=${encodeURIComponent(code)}&next=/dashboard`);
   }
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
   // Existing users skip the landing page and go straight to their dashboard.
-  if (user) {
+  if (await getUser()) {
     redirect("/dashboard");
   }
 
@@ -161,7 +156,7 @@ export default async function LandingPage({
                 variant="outline"
                 className="border-white/30 bg-transparent text-primary-foreground hover:bg-white/10 hover:text-primary-foreground"
               >
-                <Link href="#how">See how it works</Link>
+                <a href="/demo">Try the demo, no login</a>
               </Button>
             </div>
             <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-primary-foreground/80">
@@ -236,7 +231,7 @@ export default async function LandingPage({
                 </div>
               </div>
               <p className="mt-3 text-center text-xs text-primary-foreground/50">
-                Live feed · refreshed every minute · direct apply links
+                Example match card
               </p>
             </div>
           </div>

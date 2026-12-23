@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { MatchRing } from "@/components/MatchRing";
 import { JobAiActions } from "@/components/JobAiActions";
+import { useDemo } from "@/components/DemoMode";
 import { useToast } from "@/components/ui/toast";
 import { upsertApplication, unsaveJob } from "@/app/actions/applications";
 import { categorize } from "@/lib/matching";
@@ -47,6 +48,7 @@ function postedAgo(dateStr: string): string {
 
 export function JobCard({ job, status: initialStatus }: JobCardProps) {
   const { toast } = useToast();
+  const demo = useDemo();
   const [status, setStatus] = React.useState<ApplicationStatus | null>(
     initialStatus ?? null
   );
@@ -98,7 +100,13 @@ export function JobCard({ job, status: initialStatus }: JobCardProps) {
       const res = await upsertApplication(job.id, "applied");
       if (res.ok) {
         setStatus("applied");
-        toast({ title: "Marked as applied", variant: "success" });
+        toast({
+          title: "Marked as applied",
+          description: demo
+            ? "This is a sample job, so there is no page to open."
+            : undefined,
+          variant: "success",
+        });
       } else {
         toast({
           title: "Couldn't mark as applied",
@@ -186,7 +194,7 @@ export function JobCard({ job, status: initialStatus }: JobCardProps) {
       <div className="mt-5 flex items-center gap-2 pt-1">
         <Button
           onClick={handleApply}
-          disabled={pending || !job.source_url}
+          disabled={pending || (!job.source_url && !demo)}
           className="flex-1"
         >
           {pending ? (

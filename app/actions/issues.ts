@@ -1,5 +1,6 @@
 "use server";
 
+import { isDemo } from "@/lib/demo/session";
 import { createClient, getUser } from "@/lib/supabase/server";
 
 export interface Issue {
@@ -27,6 +28,13 @@ export async function raiseIssue(
     };
   }
 
+  if (await isDemo()) {
+    return {
+      ok: false,
+      error: "Reports aren't sent from the demo. Sign up to contact support.",
+    };
+  }
+
   const user = await getUser();
   if (!user) return { ok: false, error: "Please log in again." };
 
@@ -45,6 +53,8 @@ export async function raiseIssue(
 
 /** The user's own issues, newest first (shows admin replies + status). */
 export async function myIssues(): Promise<Result<Issue[]>> {
+  if (await isDemo()) return { ok: true, data: [] };
+
   const user = await getUser();
   if (!user) return { ok: false, error: "Please log in again." };
 

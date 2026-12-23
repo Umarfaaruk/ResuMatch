@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { cache } from "react";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
 
 /**
  * Supabase client for Server Components, Server Actions, and Route Handlers.
@@ -41,6 +42,7 @@ async function _createClient() {
  * Supabase Auth — the main source of slow page loads.
  */
 export const getUser = cache(async () => {
+  if (!isSupabaseConfigured()) return null;
   const supabase = await createClient();
   const {
     data: { user },

@@ -4,6 +4,7 @@ import * as React from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Loader2, Eye, EyeOff } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { DEMO_COOKIE } from "@/lib/demo/cookie";
 import { safeRedirectPath } from "@/lib/safe-redirect";
 import { Logo } from "@/components/Logo";
 import { Button } from "@/components/ui/button";
@@ -13,12 +14,16 @@ import { useToast } from "@/components/ui/toast";
 
 type Mode = "signin" | "signup";
 
+/** A real session replaces the demo, so the account's own data shows. */
+function endDemo() {
+  document.cookie = `${DEMO_COOKIE}=; path=/; max-age=0`;
+}
+
 export function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const redirectTo = safeRedirectPath(searchParams.get("redirectTo"));
   const { toast } = useToast();
-  const supabase = React.useMemo(() => createClient(), []);
 
   const [mode, setMode] = React.useState<Mode>("signin");
   const [email, setEmail] = React.useState("");
@@ -54,12 +59,14 @@ export function LoginForm() {
     e.preventDefault();
     setLoading(true);
     try {
+      const supabase = createClient();
       if (mode === "signin") {
         const { error } = await supabase.auth.signInWithPassword({
           email,
           password,
         });
         if (error) throw error;
+        endDemo();
         toast({ title: "Welcome back!", variant: "success" });
         router.push(redirectTo);
         router.refresh();
@@ -75,6 +82,7 @@ export function LoginForm() {
         if (error) throw error;
         // If email confirmation is enabled, there's no active session yet.
         if (data.session) {
+          endDemo();
           toast({ title: "Account created!", variant: "success" });
           router.push(redirectTo);
           router.refresh();
@@ -100,6 +108,7 @@ export function LoginForm() {
   async function handleGoogle() {
     setGoogleLoading(true);
     try {
+      const supabase = createClient();
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
@@ -231,6 +240,10 @@ export function LoginForm() {
           {mode === "signin" ? "Create an account" : "Log in"}
         </button>
       </p>
+
+      <Button asChild variant="ghost" className="mt-2 w-full">
+        <a href="/demo">Just looking? Try the demo, no account needed</a>
+      </Button>
     </div>
   );
 }

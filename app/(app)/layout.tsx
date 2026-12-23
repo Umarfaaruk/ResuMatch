@@ -1,4 +1,6 @@
 import { redirect } from "next/navigation";
+import { DEMO_PROFILE } from "@/lib/demo/data";
+import { isDemo } from "@/lib/demo/session";
 import { createClient, getUser } from "@/lib/supabase/server";
 import { adminEmails } from "@/lib/admin";
 import { AppShell } from "@/components/AppShell";
@@ -10,6 +12,14 @@ export default async function AppLayout({
 }: {
   children: React.ReactNode;
 }) {
+  if (await isDemo()) {
+    return (
+      <AppShell {...DEMO_PROFILE} demo>
+        {children}
+      </AppShell>
+    );
+  }
+
   const user = await getUser();
 
   if (!user) {

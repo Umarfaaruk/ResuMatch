@@ -10,6 +10,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useDemo } from "@/components/DemoMode";
 
 interface UserMenuProps {
   email: string;
@@ -17,6 +18,7 @@ interface UserMenuProps {
 }
 
 export function UserMenu({ email, fullName }: UserMenuProps) {
+  const demo = useDemo();
   const display = fullName?.trim() || email.split("@")[0];
   const initials = display.slice(0, 2).toUpperCase();
   const formRef = React.useRef<HTMLFormElement>(null);
@@ -50,7 +52,7 @@ export function UserMenu({ email, fullName }: UserMenuProps) {
           }}
         >
           <LogOut className="h-4 w-4" />
-          Sign out
+          {demo ? "Exit demo" : "Sign out"}
         </DropdownMenuItem>
         <form
           ref={formRef}

@@ -8,6 +8,9 @@ application, and see which skills to learn next. Runs entirely on free tiers.
 
 **Live app:** https://jobly-pearl.vercel.app
 
+**Try it without an account:** https://jobly-pearl.vercel.app/demo opens the
+whole app on sample data.
+
 ![Jobly dashboard with sample data](docs/dashboard.png)
 
 ## Features
@@ -24,6 +27,17 @@ application, and see which skills to learn next. Runs entirely on free tiers.
 - **Interview prep and resources**: personalised questions, skill gaps mapped to
   free courses, fresher salary ranges and guides.
 - **Support and admin**: users report issues in the app; admins reply at `/admin`.
+
+## Demo mode
+
+`/demo` sets a cookie and opens the dashboard with an invented resume, invented
+companies and prepared AI answers. The matching, ATS score, tracker, resume
+builder and PDF export are the real code. A visitor's changes are kept in their
+own session cookies, so the demo needs no database, login or API key. File
+upload and live job feeds need an account.
+
+To see it locally with no setup at all: `npm install && npm run dev`, then open
+http://localhost:3000/demo.
 
 ## Stack
 
@@ -144,11 +158,13 @@ app/
     admin/              # users + support issues (admins only)
   api/jobs/sync/        # Node route: pull live listings, purge stale ones
   api/resume/parse/     # Node route: download → extract → Groq → save
+  demo/                 # starts demo mode
   auth/callback/        # OAuth / email confirmation handler
   actions/              # server actions (applications, AI, resume, issues, admin)
   login/                # email/password + Google
 components/             # AppShell, JobCard, JobsExplorer, ResumeUploader, kanban, ui/*
 lib/                    # supabase clients, matching, jobs sync, groq, PDF, queries
+  demo/                 # sample data and cookie-backed state for /demo
 supabase/migrations/    # 0001_init.sql, 0002_issues.sql
 tests/                  # unit tests
 ```

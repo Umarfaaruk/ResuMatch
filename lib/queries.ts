@@ -1,5 +1,11 @@
 import "server-only";
 import { createClient, getUser } from "@/lib/supabase/server";
+import { demoJobs } from "@/lib/demo/data";
+import {
+  getDemoApplications,
+  getDemoResume,
+  isDemo,
+} from "@/lib/demo/session";
 import { getMatchedJobs } from "@/lib/matching";
 import { getSkillGaps } from "@/lib/resources";
 import { cleanParsedResume, repairInterleavedText } from "@/lib/resume-format";
@@ -15,6 +21,8 @@ import type {
 } from "@/lib/types";
 
 export async function getActiveResume(): Promise<Resume | null> {
+  if (await isDemo()) return getDemoResume();
+
   const user = await getUser();
   if (!user) return null;
   const supabase = await createClient();
@@ -60,6 +68,8 @@ export async function getActiveResume(): Promise<Resume | null> {
 }
 
 export async function getAllJobs(): Promise<Job[]> {
+  if (await isDemo()) return demoJobs();
+
   const supabase = await createClient();
   const { data } = await supabase
     .from("jobs")
@@ -69,6 +79,8 @@ export async function getAllJobs(): Promise<Job[]> {
 }
 
 export async function getUserApplications(): Promise<Application[]> {
+  if (await isDemo()) return getDemoApplications();
+
   const user = await getUser();
   if (!user) return [];
   const supabase = await createClient();
